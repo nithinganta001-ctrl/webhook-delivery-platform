@@ -1,7 +1,9 @@
-# Event-Driven Webhook Delivery Platform (in progress)
+# Event-Driven Webhook Delivery Platform 
 
 FastAPI accepts events, Kafka queues them, and a worker delivers them as signed webhooks.
 PostgreSQL stores delivery records; Redis stops two workers sending the same delivery at once.
+
+End-to-end delivery is checked with Github Actions.
 
 ## Run (needs Docker)
     docker compose up --build
