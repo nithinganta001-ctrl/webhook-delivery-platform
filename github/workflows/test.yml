@@ -1,0 +1,20 @@
+name: end-to-end
+on: [push, workflow_dispatch]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build -d
+      - run: |
+          docker compose run -d --no-deps --name receiver api python -c "from http.server import *; H=type('H',(BaseHTTPRequestHandler,),{'do_POST':lambda s:(s.rfile.read(int(s.headers['Content-Length'])),s.send_response(200),s.end_headers())}); HTTPServer(('',9000),H).serve_forever()"
+      - run: |
+          K='x-api-key: local-dev-key'
+          J='Content-Type: application/json'
+          curl -sf --retry 30 --retry-delay 2 --retry-all-errors localhost:8000/subscriptions -H "$K" -H "$J" -d '{"url":"http://receiver:9000","secret":"test123"}'
+          curl -sf localhost:8000/events -H "$K" -H "$J" -H "Idempotency-Key: order-25" -d '{"subscription_id":1,"data":{"order":25}}'
+          sleep 20
+          curl -sf localhost:8000/deliveries/1 -H "$K" | tee result.txt
+          grep delivered result.txt
+      - if: always()
+        run: docker compose logs
